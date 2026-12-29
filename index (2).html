@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop Book</title>
+<meta name="claude:search" content="A customer credit book for small shops. Add credit amounts to customers, record payments, keep bill files as proof under each customer, send WhatsApp or SMS reminders and see today's totals.">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#102a27;--line:#cbd9d5;--mute:#56706c;--main:#08665a;--on:#fff;--debt:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1c1a;--card:#162b28;--ink:#e7f2ef;--line:#2c4742;--mute:#98b3ae;--main:#5cd3bf;--on:#06221e;--debt:#ff9b91;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1c1a;--card:#162b28;--ink:#e7f2ef;--line:#2c4742;--mute:#98b3ae;--main:#5cd3bf;--on:#06221e;--debt:#ff9b91;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 16px 90px}main.hascart{padding-bottom:55vh}
+h1{font-size:1.5rem;margin:0 0 12px}h2{font-size:1.05rem;margin:22px 0 8px}
+button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-width:0}
+button{cursor:pointer}.go{background:var(--main);color:var(--on);border-color:var(--main);font-weight:700}
+small{color:var(--mute);display:block}.owe{color:var(--debt);font-weight:700}.wa{color:var(--main);font-weight:700}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form>:first-child,.form>button{grid-column:1/-1}
+.cust{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px 12px;margin-top:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acts>*{flex:1}
+textarea{width:100%;height:90px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{border:0}nav button[aria-current]{background:var(--main);color:var(--on)}
+#viewer{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--bg);padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px))}#viewer[hidden],.cust[hidden]{display:none}#pages img,#pages canvas{max-width:100%;display:block;margin:8px auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.item{min-height:92px;text-align:left}.item b{display:block}
+.cart{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-height:45%;overflow:auto;background:var(--card);border-top:1px solid var(--line);padding:10px}.cart>div{max-width:620px;margin:auto}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+#msg{margin:0 0 8px;font-weight:700;color:var(--main)}
+:root{--bg:#eeedfb;--card:#fbfaff;--ink:#232136;--mute:#66627f;--line:#e0ddf3;--main:#6c3fd4;--on:#fff;--debt:#b4235a;--soft:8px 10px 24px rgba(86,74,160,.16),-6px -6px 18px rgba(255,255,255,.8)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17152b;--card:#221f3d;--ink:#efedff;--mute:#aba6cc;--line:#38345c;--main:#c3a6ff;--on:#1d1140;--debt:#ff9dc0;--soft:0 8px 20px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#17152b;--card:#221f3d;--ink:#efedff;--mute:#aba6cc;--line:#38345c;--main:#c3a6ff;--on:#1d1140;--debt:#ff9dc0;--soft:0 8px 20px rgba(0,0,0,.35)}
+body{font-family:Nunito,ui-rounded,system-ui,sans-serif}h1{font-size:2rem;font-weight:800;margin:8px 0 18px;padding-right:130px}
+button,input,textarea,select{border-radius:14px}button{border-radius:999px;box-shadow:var(--soft)}
+.go,nav button[aria-current]{background:linear-gradient(90deg,#7c3aed,#c9286f);color:#fff;border:0}
+.item{border-radius:20px;border:0}.cust,.form{background:var(--card);border:0;border-radius:22px;box-shadow:var(--soft)}.form{padding:14px}.cust{padding:4px 14px 14px;margin-top:16px}
+nav button{box-shadow:none;padding:10px 2px}.cart{border-radius:22px 22px 0 0}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Shop Book">
+</head>
+<body>
+<main><p id="msg" role="status"></p><div id="view"></div></main>
+<div id="cart"></div>
+<div id="viewer" hidden></div>
+<nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+const KEY='shopbook1';
+let D={items:[],cust:[],log:[]},tab='Sell',cedit=-1,edit=-1,cart={},armed=false;
+try{const s=localStorage.getItem(KEY);if(s)D=JSON.parse(s)}catch(e){}
+let q='';
+const dl=window.claude&&window.claude.use?window.claude.use('downloads'):null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rs=n=>'Rs '+n.toLocaleString('en-LK',{maximumFractionDigits:2});
+const info=n=>(D.info||{})[n]||{};
+const waNum=s=>String(s||'').replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'94');
+const owed=(c,list=D.log)=>list.reduce((t,e)=>e.c!==c?t:t+(e.type==='credit'?e.amt:e.type==='pay'?-e.amt:0),0);
+const say=m=>$('msg').textContent=m;
+const what=e=>e.type==='pay'?'Payment':e.d||(e.lines||[]).map(([k,q])=>D.items[k]?q+' '+unit(D.items[k])+' '+D.items[k].n:'').filter(Boolean).join(', ')||(e.type==='cash'?'Cash sale':'Credit');
+const field=(id,label,v,type)=>`<input id="${id}" type="${type||'text'}" placeholder="${label}" aria-label="${label}" value="${esc(v||'')}">`;
+function save(m){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){ok=false}
+ render();say(ok?m:'Could not save on this device. Copy a backup from the Today screen.')}
+function filter(){document.querySelectorAll('.cust').forEach(e=>e.hidden=!e.dataset.s.includes(q.trim().toLowerCase()))}
+document.addEventListener('input',e=>{if(e.target.id==='find'){q=e.target.value;filter()}});
+const total=()=>Object.entries(cart).reduce((t,[i,n])=>Math.round((t+D.items[i].p*n)*100)/100,0);
+function drawCart(){const c=Object.entries(cart),on=tab==='Sell'&&c.length>0;
+ document.querySelector('main').classList.toggle('hascart',on);
+ $('cart').innerHTML=on?`<div class="cart"><div>${c.map(([i,n])=>`<div class="row"><span>${esc(D.items[i].n)}</span><span><input type="number" min="0" step="any" data-qty="${i}" value="${n}" aria-label="Amount" style="width:90px"> ${esc(unit(D.items[i]))}</span><button data-a="less" data-i="${i}" aria-label="Remove one">−</button></div>`).join('')}<div class="acts"><button class="go" data-a="cash">Cash ${rs(total())}</button></div><div class="acts"><select id="who" aria-label="Credit customer"><option value="">Choose customer</option>${D.cust.map(x=>`<option>${esc(x)}</option>`).join('')}</select><button data-a="oncredit">Sell on credit</button></div></div></div>`:''}
+const UNITS=['pcs','kg','g','L','ml','pack'],unit=x=>x.u||'pcs',round=n=>Math.round(n*1000)/1000;
+document.addEventListener('change',ev=>{const i=ev.target.dataset.qty;if(i===undefined)return;const n=round(+ev.target.value);if(n>D.items[i].q){say('Only '+D.items[i].q+' '+unit(D.items[i])+' in stock.');cart[i]=D.items[i].q}else if(n>0){cart[i]=n;say('')}else delete cart[i];const btn=document.querySelector('[data-a="cash"]');if(cart[i]){ev.target.value=cart[i];btn.textContent='Cash '+rs(total())}else drawCart()});
+function render(){
+ const shop=D.shop||{};
+ let h=`<h1>${esc(tab==='Sell'?shop.name||'Sell':tab==='Credit'?'Credit book':tab)}</h1>`;
+ if(tab==='Sell')h+=D.items.length?'<div class="grid">'+D.items.map((x,i)=>`<button class="item" data-a="add" data-i="${i}"><b>${esc(x.n)}</b>${rs(x.p)}<small class="${x.q<=5?'owe':''}">${x.q} ${esc(unit(x))} left</small></button>`).join('')+'</div>':'<p>Add your first item on the Stock screen.</p>';
+ if(tab==='Stock'){const e=D.items[edit]||{};
+  h+='<div class="form">'+field('n','Item name',e.n)+field('p','Selling price (Rs)',e.p,'number')+field('c','Buying price (Rs)',e.c??'','number')+`<input id="q" type="number" min="0" step="any" placeholder="Quantity" aria-label="Quantity" value="${e.q??''}"><select id="u" aria-label="Unit">${UNITS.concat('other').map(u=>`<option ${u===(!e.u||UNITS.includes(e.u)?e.u||'pcs':'other')?'selected':''}>${u}</option>`).join('')}</select><input id="uo" placeholder="Other unit name" aria-label="Other unit name" value="${esc(e.u&&!UNITS.includes(e.u)?e.u:'')}"><button class="go" data-a="item">${edit<0?'Add item':'Save item'}</button></div>`
+  +D.items.map((x,i)=>`<div class="row"><div>${esc(x.n)}<small class="${x.q<=5?'owe':''}">${rs(x.p)} per ${esc(unit(x))}, ${x.q} left</small></div><button data-a="iedit" data-i="${i}">Edit</button></div>`).join('')}
+ if(tab==='Credit'){
+  const cur=D.cust[cedit],f=cur?info(cur):{};
+  h+=`<div class="form"><input id="cn" placeholder="Customer name" aria-label="Customer name" value="${esc(cur||'')}" ${cur?'readonly':''}>`+field('ph','WhatsApp number',f.ph,'tel')+field('lim','Credit limit (Rs)',f.lim,'number')+field('ad','Address',f.ad)+field('nt','Note',f.note)+`<button class="go" data-a="cust">${cur?'Save customer':'Add customer'}</button></div>`
+  +`<h2>Customers</h2><input id="find" type="search" placeholder="Search name or number" aria-label="Search customers" value="${esc(q)}" style="width:100%">`
+  +D.cust.map((c,i)=>{const x=info(c),bills=(D.bills||[]).filter(f=>f.c===c).reverse();return `<div class="cust" data-s="${esc((c+' '+(x.ph||'')).toLowerCase())}"><div class="row"><div><b>${esc(c)}</b><small class="owe">Owes ${rs(owed(c))}</small><small>${esc([x.ph,x.ad,x.lim?'Limit '+rs(+x.lim):'',x.note].filter(Boolean).join(', '))}</small></div><button data-a="cedit" data-i="${i}">Edit</button></div>
+  <div class="acts">${field('am'+i,'Credit amount (Rs)','','number')}${field('de'+i,'What for (optional)')}</div>
+  <label><small>Bill from your billing system (PDF or photo)</small><input id="fi${i}" type="file" accept="application/pdf,image/*" style="width:100%"></label>
+  <div class="acts"><button class="go" data-a="credit" data-i="${i}">Save credit / bill</button></div>
+  <div class="acts">${field('pay'+i,'Amount paid','','number')}<button data-a="pay" data-i="${i}">Record payment</button></div>
+  <div class="acts"><button data-a="remind" data-i="${i}">Send reminder</button></div><div id="out${i}"></div>
+  ${bills.length?'<h2>Saved bills</h2>':''}${bills.map(f=>`<div class="row"><div>${esc(f.name)}<small>${esc(new Date(f.day).toLocaleDateString('en-GB'))}${f.amt?', '+rs(+f.amt):''}</small></div><button data-a="view" data-i="${esc(f.id)}">View</button></div>`).join('')}</div>`}).join('');
+ }
+ if(tab==='Today'){
+  const t=D.log.filter(e=>e.day===new Date().toDateString()),sum=k=>t.filter(e=>e.type===k).reduce((a,e)=>a+e.amt,0);
+  const sales=t.filter(e=>e.lines),known=sales.filter(e=>e.cost!=null),miss=sales.length-known.length;
+  h+=[['Total sales',sales.reduce((a,e)=>a+e.amt,0)],['Cash sales',sum('cash')],['Estimated gross profit',known.reduce((a,e)=>a+e.amt-e.cost,0)],['Cash collected',sum('cash')+sum('pay')],['New credit',sum('credit')],['Payments received',sum('pay')],['Total owed to the shop',D.cust.reduce((a,c)=>a+owed(c),0)]].map(r=>`<div class="row">${r[0]}<b>${rs(r[1])}</b></div>`).join('')
+  +(miss?`<p>Profit leaves out ${miss} sale(s) with no buying price.</p>`:'')+'<h2>Activity</h2>'+t.slice().reverse().map(e=>`<div class="row"><div>${esc(e.c||'')}<small>${esc(what(e))}</small></div><b>${rs(e.amt)}</b></div>`).join('')
+  +'<div class="acts"><button data-a="undo">Undo last entry</button></div><h2>Backup</h2><textarea id="bk" aria-label="Backup text" placeholder="Backup text appears here. To restore, paste it here."></textarea><div class="acts"><button data-a="backup">Copy backup</button><button data-a="restore">Restore backup</button><button data-a="clear">Delete all data</button></div>';
+ }
+ if(tab==='Profile')h+='<div class="form">'+[['name','Shop name'],['owner','Owner name'],['ph','Shop phone number'],['ad','Shop address'],['hours','Opening hours'],['pay','Bank or payment details']].map(([k,l])=>field('s_'+k,l,shop[k])).join('')+'<button class="go" data-a="shop">Save profile</button></div>';
+ $('view').innerHTML=h;
+ filter();
+ drawCart();
+ $('nav').innerHTML=['Sell','Stock','Credit','Today','Profile'].map(x=>`<button data-a="tab" data-i="${x}" ${x===tab?'aria-current="page"':''}>${x}</button>`).join('');
+}
+// Bill files are too big for localStorage, so they are kept in IndexedDB
+const idb=new Promise((ok,no)=>{const r=indexedDB.open('shopbills',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+idb.catch(()=>{});
+async function store(mode,fn){const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}
+let open=null;
+async function view(m){
+ const file=await store('readonly',o=>o.get(m.id)).catch(()=>null);
+ if(!file)return say('This bill file is not on this device.');
+ open={m,file};
+ const v=$('viewer');v.hidden=false;
+ v.innerHTML='<div class="acts"><button data-a="close">Close</button><button data-a="copyfile">Save a copy</button></div><p>'+esc(m.name)+'</p><div id="pages"></div>';
+ const box=$('pages');
+ try{
+  if(m.type.startsWith('image/')){const i=new Image();i.alt=m.name;const r=new FileReader();r.onload=()=>i.src=r.result;r.readAsDataURL(file);box.append(i);return}
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;box.append(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+ }catch(e){box.textContent='Cannot show this file here. Tap Save a copy and open it on your phone.'}
+}
+let busy=false;
+async function addCredit(c,i,day){
+ const v=+$('am'+i).value,d=$('de'+i).value.trim(),file=$('fi'+i).files[0],max=+info(c).lim;
+ if(busy)return;
+ if(v<0||(!(v>0)&&!file))return say('Enter a credit amount or choose a bill file.');
+ if(max>0&&v>0&&owed(c)+v>max)return say('Over the credit limit of '+rs(max)+'.');
+ busy=true;
+ try{
+  if(file){
+   if(file.size>10e6)return say('That file is over 10 MB. Choose a smaller one.');
+   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+   await store('readwrite',o=>o.put(file,id));
+   (D.bills=D.bills||[]).push({id,c,name:file.name,type:file.type||'application/pdf',day,amt:v||0});
+  }
+  if(v>0)D.log.push({type:'credit',amt:v,c,d,day});
+  save('Saved.');
+ }catch(e){say('The bill could not be saved on this device. Nothing was added.')}
+ finally{busy=false}
+}
+async function saveCopy({m,file}){
+ try{
+  if(dl){const d=await dl;if(!d)return say('Saving is not available here.');await d.save({filename:m.name,data:file})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=m.name;a.click()}
+ }catch(e){say('The copy was not saved.')}
+}
+function copy(t,m){const no=()=>say('Select the text and copy it.');try{navigator.clipboard.writeText(t).then(()=>say(m),no)}catch(e){no()}}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a,i=b.dataset.i,c=D.cust[i],day=new Date().toDateString();
+ if(a!=='clear')armed=false;
+ if(a==='tab'){tab=i;cedit=-1;edit=-1;render();say('')}
+ if(a==='cedit'){cedit=+i;render();scrollTo(0,0)}
+ if(a==='shop'){D.shop={};['name','owner','ph','ad','hours','pay'].forEach(k=>D.shop[k]=$('s_'+k).value.trim());save('Profile saved.')}
+ if(a==='cust'){const n=$('cn').value.trim(),isNew=!D.cust[cedit],ph=$('ph').value.trim(),lim=+$('lim').value;
+  if(!n||(isNew&&D.cust.includes(n)))return say('Enter a new customer name.');
+  if(ph&&!/^\d{9,15}$/.test(waNum(ph)))return say('Check the WhatsApp number, for example 07X XXX XXXX.');
+  if(lim<0)return say('Credit limit cannot be below 0.');
+  if(isNew)D.cust.push(n);(D.info=D.info||{})[n]={ph,lim,ad:$('ad').value.trim(),note:$('nt').value.trim()};cedit=-1;save('Customer saved.')}
+ if(a==='add'){if((cart[i]||0)>=D.items[i].q)return say('No more stock of this item.');cart[i]=Math.min(round((cart[i]||0)+1),D.items[i].q);say('');drawCart()}
+ if(a==='less'){cart[i]=round(cart[i]-1);if(cart[i]<=0)delete cart[i];drawCart()}
+ if(a==='cash'||a==='oncredit'){const who=a==='cash'?'':$('who').value,amt=total(),lines=Object.entries(cart),max=+info(who).lim;
+  if(a==='oncredit'&&!who)return say(D.cust.length?'Choose a customer first.':'Add a customer on the Credit screen first.');
+  if(who&&max>0&&owed(who)+amt>max)return say('Over the credit limit of '+rs(max)+'.');
+  const cost=lines.every(([k])=>D.items[k].c!=null)?lines.reduce((t,[k,n])=>t+D.items[k].c*n,0):null;
+  lines.forEach(([k,n])=>D.items[k].q=round(D.items[k].q-n));D.log.push({type:who?'credit':'cash',amt,cost,c:who,lines,day});cart={};save('Sale saved: '+rs(amt))}
+ if(a==='iedit'){edit=+i;render();scrollTo(0,0)}
+ if(a==='item'){const n=$('n').value.trim(),price=+$('p').value,n2=+$('q').value,cv=$('c').value===''?null:+$('c').value;
+  if(!n||!(price>0)||$('q').value===''||!(n2>=0)||cv<0)return say('Enter a name, a price above 0 and a quantity.');
+  const u=$('u').value==='other'?$('uo').value.trim():$('u').value;if(!u)return say('Enter the unit name.');const it={n,p:price,q:n2,c:cv,u};if(edit<0)D.items.push(it);else D.items[edit]=it;edit=-1;cart={};save('Item saved.')}
+ if(a==='view'){const m=(D.bills||[]).find(f=>f.id===i);if(m)view(m)}
+ if(a==='close'){$('viewer').hidden=true;open=null}
+ if(a==='copyfile'&&open)saveCopy(open)
+ if(a==='credit')addCredit(c,i,day)
+ if(a==='pay'){const v=+$('pay'+i).value;if(!(v>0)||v>owed(c))return say('Enter an amount up to '+rs(owed(c))+'.');D.log.push({type:'pay',amt:v,c,day});save('Payment saved.')}
+ if(a==='remind'){if(!(owed(c)>0))return say('This customer owes nothing.');
+  const s=D.shop||{},t=`Hello ${c}, this is a reminder from ${s.name||'our shop'}. Your balance is ${rs(owed(c))}.${s.pay?' Payment details: '+s.pay+'.':''}${s.ph?' Contact: '+s.ph+'.':''} Thank you.${s.name?' - '+s.name:''}`,n=info(c).ph?waNum(info(c).ph):'',q=encodeURIComponent(t);
+  $('out'+i).innerHTML=`<textarea aria-label="Reminder">${esc(t)}</textarea><p><a class="wa" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${q}">Send on WhatsApp</a></p><p><a class="wa" target="_blank" rel="noopener" href="sms:${n?'+'+n:''}?body=${q}">Send as SMS</a></p>`}
+ if(a==='undo'){const e=D.log.pop();if(!e)return say('Nothing to undo.');(e.lines||[]).forEach(([k,q])=>{if(D.items[k])D.items[k].q=round(D.items[k].q+q)});cart={};save('Last entry undone.')}
+ if(a==='backup'){$('bk').value=JSON.stringify(D);copy($('bk').value,'Backup copied. Paste it somewhere safe.')}
+ if(a==='restore'){try{const x=JSON.parse($('bk').value);if(!Array.isArray(x.items)||!Array.isArray(x.cust)||!Array.isArray(x.log))throw 0;x.items.forEach(t=>{t.p=+t.p;t.q=+t.q;if(t.c!=null)t.c=+t.c});x.log.forEach(e=>{e.amt=+e.amt;if(e.cost!=null)e.cost=+e.cost});D=x;cedit=-1;edit=-1;cart={};save('Backup restored.')}catch(e){say('That is not a valid backup. Paste the whole text.')}}
+ if(a==='clear'){if(!armed){armed=true;b.textContent='Tap again to delete';return}D={items:[],cust:[],log:[]};armed=false;cart={};edit=-1;store('readwrite',o=>o.clear()).catch(()=>{});cedit=-1;save('All data deleted.')}
+});
+render();
+</script>
+<div id="lock" style="position:fixed;inset:0;z-index:3;background:var(--bg);overflow:auto;padding:48px 16px"><div id="lockbox" style="max-width:360px;margin:auto;display:grid;gap:10px"></div></div>
+<button id="logout" style="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:1;padding:4px 10px">Log out</button>
+<script>
+(()=>{
+const K='shopbook1_user',box=document.getElementById('lockbox');
+const app=['main','#nav','#cart','#viewer','#logout'].map(s=>document.querySelector(s));
+app.forEach(e=>e.inert=true);
+const read=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}};
+const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
+const rand=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
+async function hash(text,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(text),'PBKDF2',false,['deriveBits']);
+ return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},k,256))}
+const unlock=()=>{document.getElementById('lock').hidden=true;document.getElementById('lock').style.display='none';app.forEach(e=>e.inert=false);document.getElementById('logout').textContent=read()?'Log out':'Create account'};
+const input=(id,label,type,auto)=>`<input id="${id}" type="${type}" placeholder="${label}" aria-label="${label}" autocomplete="${auto}">`;
+function screen(mode){
+ const title={new:'Create your account',in:'Log in',reset:'Reset password'}[mode];
+ box.innerHTML=`<h1>${title}</h1>`+input('em','Email','email','username')
+ +(mode==='reset'?input('rc','Recovery code','text','off'):'')
+ +input('pw',mode==='in'?'Password':'New password (8 or more characters)','password',mode==='in'?'current-password':'new-password')
+ +(mode==='in'?'':input('pw2','Type the password again','password','new-password'))
+ +`<button class="go" id="ok">${mode==='in'?'Log in':mode==='new'?'Create account':'Save new password'}</button><p id="err" role="alert" class="owe"></p>`
+ +(mode==='new'?'<button id="skip">Continue without account</button><p>Records are saved on this device with or without an account. An account adds a password lock.</p>':`<button id="alt">${mode==='in'?'Forgot password':'Back to log in'}</button>`);
+ const $=id=>document.getElementById(id),err=m=>$('err').textContent=m;
+ if($('skip'))$('skip').onclick=()=>{try{localStorage.setItem(K+'_skip','1')}catch(e){}unlock()};
+ if($('alt'))$('alt').onclick=()=>screen(mode==='in'?'reset':'in');
+ $('ok').onclick=async()=>{
+  const email=$('em').value.trim().toLowerCase(),pw=$('pw').value,u=read();
+  try{
+   if(mode==='in'){if(email!==u.email||await hash(pw,u.salt)!==u.hash)return err('Wrong email or password.');return unlock()}
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err('Enter a valid email.');
+   if(pw.length<8)return err('Use at least 8 characters.');
+   if(pw!==$('pw2').value)return err('The passwords do not match.');
+   if(mode==='reset'&&(email!==u.email||await hash($('rc').value.trim().toLowerCase(),u.salt)!==u.rec))return err('Wrong email or recovery code.');
+   const salt=rand(16),code=rand(5);
+   localStorage.setItem(K,JSON.stringify({email,salt,hash:await hash(pw,salt),rec:await hash(code,salt)}));
+   box.innerHTML=`<h1>Save your recovery code</h1><p>Write this down. You need it if you forget your password.</p><h2>${code}</h2><button class="go" id="done">I have saved it</button>`;
+   document.getElementById('done').onclick=unlock;
+  }catch(e){err('Login could not run in this browser.')}
+ };
+}
+document.getElementById('logout').onclick=()=>{if(read())return location.reload();const l=document.getElementById('lock');l.hidden=false;l.style.display='';app.forEach(e=>e.inert=true);screen('new')};
+let skipped=false;try{skipped=!!localStorage.getItem(K+'_skip')}catch(e){}
+if(read())screen('in');else if(skipped)unlock();else screen('new');
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
