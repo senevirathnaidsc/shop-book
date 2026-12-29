@@ -27,6 +27,14 @@ nav button{border:0}nav button[aria-current]{background:var(--main);color:var(--
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.item{min-height:92px;text-align:left}.item b{display:block}
 .cart{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-height:45%;overflow:auto;background:var(--card);border-top:1px solid var(--line);padding:10px}.cart>div{max-width:620px;margin:auto}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
 #msg{margin:0 0 8px;font-weight:700;color:var(--main)}
+:root{--bg:#eeedfb;--card:#fbfaff;--ink:#232136;--mute:#66627f;--line:#e0ddf3;--main:#6c3fd4;--on:#fff;--debt:#b4235a;--soft:8px 10px 24px rgba(86,74,160,.16),-6px -6px 18px rgba(255,255,255,.8)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17152b;--card:#221f3d;--ink:#efedff;--mute:#aba6cc;--line:#38345c;--main:#c3a6ff;--on:#1d1140;--debt:#ff9dc0;--soft:0 8px 20px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#17152b;--card:#221f3d;--ink:#efedff;--mute:#aba6cc;--line:#38345c;--main:#c3a6ff;--on:#1d1140;--debt:#ff9dc0;--soft:0 8px 20px rgba(0,0,0,.35)}
+body{font-family:Nunito,ui-rounded,system-ui,sans-serif}h1{font-size:2rem;font-weight:800;margin:8px 0 18px;padding-right:130px}
+button,input,textarea,select{border-radius:14px}button{border-radius:999px;box-shadow:var(--soft)}
+.go,nav button[aria-current]{background:linear-gradient(90deg,#7c3aed,#c9286f);color:#fff;border:0}
+.item{border-radius:20px;border:0}.cust,.form{background:var(--card);border:0;border-radius:22px;box-shadow:var(--soft)}.form{padding:14px}.cust{padding:4px 14px 14px;margin-top:16px}
+nav button{box-shadow:none;padding:10px 2px}.cart{border-radius:22px 22px 0 0}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -177,6 +185,51 @@ document.addEventListener('click',ev=>{
  if(a==='clear'){if(!armed){armed=true;b.textContent='Tap again to delete';return}D={items:[],cust:[],log:[]};armed=false;cart={};edit=-1;store('readwrite',o=>o.clear()).catch(()=>{});cedit=-1;save('All data deleted.')}
 });
 render();
+</script>
+<div id="lock" style="position:fixed;inset:0;z-index:3;background:var(--bg);overflow:auto;padding:48px 16px"><div id="lockbox" style="max-width:360px;margin:auto;display:grid;gap:10px"></div></div>
+<button id="logout" style="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:1;padding:4px 10px">Log out</button>
+<script>
+(()=>{
+const K='shopbook1_user',box=document.getElementById('lockbox');
+const app=['main','#nav','#cart','#viewer','#logout'].map(s=>document.querySelector(s));
+app.forEach(e=>e.inert=true);
+const read=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}};
+const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
+const rand=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
+async function hash(text,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(text),'PBKDF2',false,['deriveBits']);
+ return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},k,256))}
+const unlock=()=>{document.getElementById('lock').hidden=true;document.getElementById('lock').style.display='none';app.forEach(e=>e.inert=false);document.getElementById('logout').textContent=read()?'Log out':'Create account'};
+const input=(id,label,type,auto)=>`<input id="${id}" type="${type}" placeholder="${label}" aria-label="${label}" autocomplete="${auto}">`;
+function screen(mode){
+ const title={new:'Create your account',in:'Log in',reset:'Reset password'}[mode];
+ box.innerHTML=`<h1>${title}</h1>`+input('em','Email','email','username')
+ +(mode==='reset'?input('rc','Recovery code','text','off'):'')
+ +input('pw',mode==='in'?'Password':'New password (8 or more characters)','password',mode==='in'?'current-password':'new-password')
+ +(mode==='in'?'':input('pw2','Type the password again','password','new-password'))
+ +`<button class="go" id="ok">${mode==='in'?'Log in':mode==='new'?'Create account':'Save new password'}</button><p id="err" role="alert" class="owe"></p>`
+ +(mode==='new'?'<button id="skip">Continue without account</button><p>Records are saved on this device with or without an account. An account adds a password lock.</p>':`<button id="alt">${mode==='in'?'Forgot password':'Back to log in'}</button>`);
+ const $=id=>document.getElementById(id),err=m=>$('err').textContent=m;
+ if($('skip'))$('skip').onclick=()=>{try{localStorage.setItem(K+'_skip','1')}catch(e){}unlock()};
+ if($('alt'))$('alt').onclick=()=>screen(mode==='in'?'reset':'in');
+ $('ok').onclick=async()=>{
+  const email=$('em').value.trim().toLowerCase(),pw=$('pw').value,u=read();
+  try{
+   if(mode==='in'){if(email!==u.email||await hash(pw,u.salt)!==u.hash)return err('Wrong email or password.');return unlock()}
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err('Enter a valid email.');
+   if(pw.length<8)return err('Use at least 8 characters.');
+   if(pw!==$('pw2').value)return err('The passwords do not match.');
+   if(mode==='reset'&&(email!==u.email||await hash($('rc').value.trim().toLowerCase(),u.salt)!==u.rec))return err('Wrong email or recovery code.');
+   const salt=rand(16),code=rand(5);
+   localStorage.setItem(K,JSON.stringify({email,salt,hash:await hash(pw,salt),rec:await hash(code,salt)}));
+   box.innerHTML=`<h1>Save your recovery code</h1><p>Write this down. You need it if you forget your password.</p><h2>${code}</h2><button class="go" id="done">I have saved it</button>`;
+   document.getElementById('done').onclick=unlock;
+  }catch(e){err('Login could not run in this browser.')}
+ };
+}
+document.getElementById('logout').onclick=()=>{if(read())return location.reload();const l=document.getElementById('lock');l.hidden=false;l.style.display='';app.forEach(e=>e.inert=true);screen('new')};
+let skipped=false;try{skipped=!!localStorage.getItem(K+'_skip')}catch(e){}
+if(read())screen('in');else if(skipped)unlock();else screen('new');
+})();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
